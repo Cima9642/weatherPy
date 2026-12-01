@@ -1,11 +1,12 @@
 import os
+import urllib.request
 import uuid
 import logging
 from logging.handlers import TimedRotatingFileHandler
 import requests
 from dotenv import load_dotenv
 
-
+kuma_url = os.getenv("KUMA_PUSH_URL")
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 load_dotenv(os.path.join(SCRIPT_DIR, ".env"))
@@ -171,3 +172,9 @@ if __name__ == "__main__":
     except KeyError as e:
         logging.error("Unexpected response format - missing key: %s", e)
         send_notification(f"Weather check failed: unexpected API response (missing {e}).")
+
+if kuma_url:
+    try:
+        urllib.request.urlopen(kuma_url, timeout=10)
+    except Exception:
+        pass
