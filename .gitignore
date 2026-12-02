@@ -1,4 +1,6 @@
 .venv/
 .env
 __pycache__/
-weather.log
+weather.log*.swp
+*.save
+*.log*
