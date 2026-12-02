@@ -6,7 +6,6 @@ from logging.handlers import TimedRotatingFileHandler
 import requests
 from dotenv import load_dotenv
 
-kuma_url = os.getenv("KUMA_PUSH_URL")
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 load_dotenv(os.path.join(SCRIPT_DIR, ".env"))
@@ -36,6 +35,7 @@ GOVEE_BASE_URL = "https://openapi.api.govee.com/router/api/v1/device/control"
 BASE_URL = "https://api.openweathermap.org/data/2.5/weather"
 
 NTFY_TOPIC = os.getenv("NTFY_TOPIC")
+KUMA_PUSH_URL = os.getenv("KUMA_PUSH_URL")
 
 
 def get_weather():
@@ -142,7 +142,16 @@ def set_light_brightness(percent):
     }
     requests.post(GOVEE_BASE_URL, json=payload, headers=headers, timeout=10)
     
-    
+def ping_kuma():
+    if not KUMA_PUSH_URL:
+        logging.warning("KUMA_PUSH_URL not set")
+        return
+    try:
+        urllib.request.urlopen(KUMA_PUSH_URL, timeout=10)
+        logging.info("Kuma ping sent")
+    except Exception as e:
+        logging.error("Kuma ping failed: %s", e)
+        
 if __name__ == "__main__":
     try:
         data = get_weather()
@@ -159,6 +168,7 @@ if __name__ == "__main__":
         set_light_color(r, g, b)
         set_light_brightness(brightness)
         logging.info("Light updated: color=(%d,%d,%d), brightness=%d%%", r, g, b, brightness)
+        ping_kuma()
 
     except requests.exceptions.HTTPError as e:
         logging.error("API error: %s", e.response.status_code)
@@ -173,8 +183,5 @@ if __name__ == "__main__":
         logging.error("Unexpected response format - missing key: %s", e)
         send_notification(f"Weather check failed: unexpected API response (missing {e}).")
 
-if kuma_url:
-    try:
-        urllib.request.urlopen(kuma_url, timeout=10)
-    except Exception:
+
         pass
